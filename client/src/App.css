@@ -40,3 +40,15 @@
 .board-card { background: #0079bf; color: white; padding: 16px; border-radius: 8px; }
 .board-card p { font-size: 13px; opacity: 0.85; }
 .board-card button { background: rgba(255,255,255,0.2); color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; }
+.board-page { padding: 24px; color: #222; min-height: 100vh; background: #0079bf; }
+.back-link { color: white; text-decoration: none; display: inline-block; margin-bottom: 16px; }
+.lists-row { display: flex; gap: 16px; align-items: flex-start; overflow-x: auto; padding-bottom: 16px; }
+.list { background: #ebecf0; border-radius: 8px; padding: 12px; width: 272px; flex-shrink: 0; }
+.list h3 { margin: 0 0 8px; font-size: 16px; }
+.card-area { min-height: 20px; }
+.card { background: white; padding: 8px 10px; border-radius: 4px; margin-bottom: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.2); display: flex; justify-content: space-between; align-items: center; }
+.card button { background: none; border: none; color: #999; cursor: pointer; font-size: 16px; }
+.add-card { display: flex; gap: 6px; margin-top: 8px; }
+.add-card input, .add-list input { flex: 1; padding: 8px; border: 1px solid #ccc; border-radius: 4px; min-width: 0; }
+.add-card button, .add-list button { padding: 8px 10px; background: #0079bf; color: white; border: none; border-radius: 4px; cursor: pointer; }
+.add-list { display: flex; gap: 6px; background: rgba(255,255,255,0.3); }

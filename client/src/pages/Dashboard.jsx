@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import API from "../api/axios";
 import { useAuth } from "../context/AuthContext";
+import { Link } from "react-router-dom";
 
 export default function Dashboard() {
   const { user, logout } = useAuth();
@@ -71,7 +72,9 @@ export default function Dashboard() {
       <div className="board-grid">
         {boards.map((board) => (
           <div className="board-card" key={board._id}>
-            <h3>{board.title}</h3>
+            <Link to={`/board/${board._id}`} style={{ color: "white" }}>
+               <h3>{board.title}</h3>
+           </Link>
             <p>{new Date(board.createdAt).toLocaleDateString()}</p>
             <button onClick={() => handleDelete(board._id)}>Delete</button>
           </div>

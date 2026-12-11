@@ -4,7 +4,7 @@ import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
 import "./App.css";
-
+import BoardPage from "./pages/BoardPage";
 export default function App() {
   return (
     <Routes>
@@ -17,6 +17,16 @@ export default function App() {
             <Dashboard />
           </ProtectedRoute>
         }
+      />
+      <Route
+
+      path="/board/:id"
+      element={
+
+        <ProtectedRoute>
+          <BoardPage />
+        </ProtectedRoute>
+      }
       />
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
