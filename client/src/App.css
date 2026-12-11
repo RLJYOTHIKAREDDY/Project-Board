@@ -31,3 +31,12 @@
 }
 .auth-form button:disabled { opacity: 0.6; }
 .error { color: #c0392b; font-size: 14px; margin: 0; }
+.dashboard { max-width: 900px; margin: 0 auto; padding: 24px; color: #222; }
+.dash-header { display: flex; justify-content: space-between; align-items: center; }
+.board-form { display: flex; gap: 8px; margin: 24px 0; }
+.board-form input { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 4px; }
+.board-form button, .dash-header button { padding: 10px 16px; background: #0079bf; color: white; border: none; border-radius: 4px; cursor: pointer; }
+.board-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+.board-card { background: #0079bf; color: white; padding: 16px; border-radius: 8px; }
+.board-card p { font-size: 13px; opacity: 0.85; }
+.board-card button { background: rgba(255,255,255,0.2); color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; }
