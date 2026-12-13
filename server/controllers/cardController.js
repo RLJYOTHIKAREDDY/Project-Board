@@ -1,5 +1,6 @@
 import Card from "../models/Card.js";
 import List from "../models/List.js";
+import { emitToBoard, emitToUser, kickFromBoard } from "../socket.js";
 import { getBoardForUser } from "../middleware/boardAccess.js";
 
 // Create a card
@@ -25,6 +26,7 @@ export const createCard = async (req, res) => {
       board: list.board,
       position,
     });
+    emitToBoard(list.board, "card:created", card);
     res.status(201).json(card);
   } catch (err) {
     console.error(err);
@@ -44,6 +46,7 @@ export const updateCard = async (req, res) => {
     card.title = req.body.title ?? card.title;
     card.description = req.body.description ?? card.description;
     await card.save();
+    emitToBoard(card.board, "card:updated", card);
     res.json(card);
   } catch (err) {
     console.error(err);
@@ -73,6 +76,7 @@ export const moveCard = async (req, res) => {
     card.list = listId;
     card.position = position;
     await card.save();
+    emitToBoard(card.board, "card:moved", card);
     res.json(card);
   } catch (err) {
     console.error(err);
@@ -90,6 +94,7 @@ export const deleteCard = async (req, res) => {
     if (error) return res.status(error.status).json({ message: error.message });
 
     await card.deleteOne();
+    emitToBoard(card.board, "card:deleted", { _id: card._id });
     res.json({ message: "Card deleted" });
   } catch (err) {
     console.error(err);

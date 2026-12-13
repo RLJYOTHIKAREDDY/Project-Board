@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import API from "../api/axios";
+import { useNavigate } from "react-router-dom";
+import { getSocket } from "../socket";
 import MembersPanel from "../components/MembersPanel";
 
 export default function BoardPage() {
@@ -17,23 +19,65 @@ export default function BoardPage() {
 
   const canEdit = ["owner", "admin", "member"].includes(role);
   const canManage = ["owner", "admin"].includes(role);
-
   useEffect(() => {
-    const load = async () => {
-      try {
-        const { data } = await API.get(`/lists/board/${id}`);
-        setLists(data.lists);
-        setCards(data.cards);
-        setRole(data.role);
-      } catch (err) {
-        setError(err.response?.data?.message || "Failed to load board");
-      } finally {
-        setLoading(false);
-      }
-    };
-    load();
-  }, [id]);
+  const socket = getSocket();
+  if (!socket) return;
 
+  const reload = async () => {
+    try {
+      const { data } = await API.get(`/lists/board/${id}`);
+      setLists(data.lists);
+      setCards(data.cards);
+      setRole(data.role);
+    } catch (err) {
+      // lost access: go back to the dashboard
+      navigate("/dashboard");
+    }
+  };
+
+  const join = () => socket.emit("joinBoard", id);
+  if (socket.connected) join();
+  socket.on("connect", join); // also re-join after a reconnect
+
+  const upsert = (arr, item) =>
+    arr.some((x) => x._id === item._id)
+      ? arr.map((x) => (x._id === item._id ? item : x))
+      : [...arr, item];
+
+  socket.on("list:created", (l) => setLists((p) => upsert(p, l)));
+  socket.on("list:updated", (l) => setLists((p) => upsert(p, l)));
+  socket.on("list:deleted", ({ _id }) => {
+    setLists((p) => p.filter((l) => l._id !== _id));
+    setCards((p) => p.filter((c) => c.list !== _id));
+  });
+
+  socket.on("card:created", (c) => setCards((p) => upsert(p, c)));
+  socket.on("card:updated", (c) => setCards((p) => upsert(p, c)));
+  socket.on("card:moved", (c) => setCards((p) => upsert(p, c)));
+  socket.on("card:deleted", ({ _id }) =>
+    setCards((p) => p.filter((c) => c._id !== _id))
+  );
+
+  socket.on("members:changed", reload); // role may have changed
+  socket.on("member:removed", ({ boardId }) => {
+    if (boardId === id) navigate("/dashboard");
+  });
+  socket.on("board:deleted", ({ boardId }) => {
+    if (boardId === id) navigate("/dashboard");
+  });
+
+  return () => {
+    socket.emit("leaveBoard", id);
+    socket.off("connect", join);
+    [
+      "list:created", "list:updated", "list:deleted",
+      "card:created", "card:updated", "card:moved", "card:deleted",
+      "members:changed", "member:removed", "board:deleted",
+    ].forEach((e) => socket.off(e));
+  };
+}, [id, navigate]);
+  
+      
   const cardsOf = (listId) =>
     cards.filter((c) => c.list === listId).sort((a, b) => a.position - b.position);
 

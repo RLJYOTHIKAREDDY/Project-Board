@@ -7,9 +7,11 @@ import connectDB from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
 import listRoutes from "./routes/listRoutes.js";
 import cardRoutes from "./routes/cardRoutes.js";
+import { initSocket } from "./socket.js";
 
 dotenv.config();
 connectDB();
+const io = initSocket(server);
 
 const app = express();
 const server = http.createServer(app);

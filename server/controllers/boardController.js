@@ -94,6 +94,7 @@ export const deleteBoard = async (req, res) => {
     }
 
     await board.deleteOne();
+    emitToBoard(board._id, "board:deleted", { boardId: board._id });
     res.json({ message: "Board deleted" });
   } catch (error) {
     console.error(error);

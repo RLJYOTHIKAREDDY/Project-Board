@@ -1,5 +1,6 @@
 import List from "../models/List.js";
 import Card from "../models/Card.js";
+import { emitToBoard, emitToUser, kickFromBoard } from "../socket.js";
 import { getBoardForUser } from "../middleware/boardAccess.js";
 
 // Get all lists and cards of a board
@@ -10,6 +11,7 @@ export const getBoardContent = async (req, res) => {
 
 
     const lists = await List.find({ board: req.params.boardId }).sort("position");
+    
     const cards = await Card.find({ board: req.params.boardId }).sort("position");
 
     res.json({ lists, cards , role });
@@ -34,6 +36,7 @@ export const createList = async (req, res) => {
     const position = last ? last.position + 1000 : 1000;
 
     const list = await List.create({ title, board: boardId, position });
+    emitToBoard(boardId, "list:created", list);
     res.status(201).json(list);
   } catch (err) {
     console.error(err);
@@ -52,6 +55,7 @@ export const updateList = async (req, res) => {
 
     list.title = req.body.title ?? list.title;
     await list.save();
+    emitToBoard(list.board, "list:updated", list);
     res.json(list);
   } catch (err) {
     console.error(err);
@@ -70,6 +74,7 @@ export const deleteList = async (req, res) => {
 
     await Card.deleteMany({ list: list._id });
     await list.deleteOne();
+    emitToBoard(list.board, "list:deleted", { _id: list._id });
     res.json({ message: "List deleted" });
   } catch (err) {
     console.error(err);

@@ -1,5 +1,6 @@
 import Board from "../models/Board.js";
 import User from "../models/User.js";
+import { emitToBoard, emitToUser, kickFromBoard } from "../socket.js";
 import { getBoardForUser } from "../middleware/boardAccess.js";
 
 const ASSIGNABLE = ["admin", "member", "viewer"];
@@ -56,6 +57,8 @@ export const addMember = async (req, res) => {
 
     board.members.push({ user: invitee._id, role });
     await board.save();
+    emitToBoard(board._id, "members:changed", { boardId: board._id });
+    emitToUser(invitee._id, "boards:changed", {});
 
     res.status(201).json(await populatedMembers(board._id));
   } catch (err) {
@@ -128,6 +131,9 @@ export const removeMember = async (req, res) => {
       (m) => m.user.toString() !== req.params.userId
     );
     await board.save();
+    emitToBoard(board._id, "members:changed", { boardId: board._id });
+    emitToUser(req.params.userId, "member:removed", { boardId: board._id });
+    kickFromBoard(req.params.userId, board._id.toString());
 
     res.json(await populatedMembers(board._id));
   } catch (err) {

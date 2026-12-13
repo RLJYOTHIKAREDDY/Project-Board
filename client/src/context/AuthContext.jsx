@@ -1,6 +1,6 @@
 import { createContext, useContext, useState } from "react";
 import API from "../api/axios";
-
+import { closeSocket } from "../socket";
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
@@ -23,8 +23,8 @@ export const AuthProvider = ({ children }) => {
     const { data } = await API.post("/auth/login", { email, password });
     saveUser(data);
   };
-
   const logout = () => {
+    closeSocket();
     localStorage.removeItem("user");
     setUser(null);
   };
