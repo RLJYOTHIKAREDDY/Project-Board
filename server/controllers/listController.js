@@ -5,13 +5,14 @@ import { getBoardForUser } from "../middleware/boardAccess.js";
 // Get all lists and cards of a board
 export const getBoardContent = async (req, res) => {
   try {
-    const { error } = await getBoardForUser(req.params.boardId, req.user._id);
+    const { error , role } = await getBoardForUser(req.params.boardId, req.user._id);
     if (error) return res.status(error.status).json({ message: error.message });
+
 
     const lists = await List.find({ board: req.params.boardId }).sort("position");
     const cards = await Card.find({ board: req.params.boardId }).sort("position");
 
-    res.json({ lists, cards });
+    res.json({ lists, cards , role });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Server error" });
@@ -26,7 +27,7 @@ export const createList = async (req, res) => {
       return res.status(400).json({ message: "Title and boardId are required" });
     }
 
-    const { error } = await getBoardForUser(boardId, req.user._id);
+    const { error } = await getBoardForUser(boardId, req.user._id,"admin");
     if (error) return res.status(error.status).json({ message: error.message });
 
     const last = await List.findOne({ board: boardId }).sort("-position");
@@ -46,7 +47,7 @@ export const updateList = async (req, res) => {
     const list = await List.findById(req.params.id);
     if (!list) return res.status(404).json({ message: "List not found" });
 
-    const { error } = await getBoardForUser(list.board, req.user._id);
+    const { error } = await getBoardForUser(list.board, req.user._id,"admin");
     if (error) return res.status(error.status).json({ message: error.message });
 
     list.title = req.body.title ?? list.title;
@@ -64,7 +65,7 @@ export const deleteList = async (req, res) => {
     const list = await List.findById(req.params.id);
     if (!list) return res.status(404).json({ message: "List not found" });
 
-    const { error } = await getBoardForUser(list.board, req.user._id);
+    const { error } = await getBoardForUser(list.board, req.user._id,"admin");
     if (error) return res.status(error.status).json({ message: error.message });
 
     await Card.deleteMany({ list: list._id });

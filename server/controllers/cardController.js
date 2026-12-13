@@ -13,7 +13,7 @@ export const createCard = async (req, res) => {
     const list = await List.findById(listId);
     if (!list) return res.status(404).json({ message: "List not found" });
 
-    const { error } = await getBoardForUser(list.board, req.user._id);
+    const { error } = await getBoardForUser(list.board, req.user._id,"member");
     if (error) return res.status(error.status).json({ message: error.message });
 
     const last = await Card.findOne({ list: listId }).sort("-position");
@@ -38,7 +38,7 @@ export const updateCard = async (req, res) => {
     const card = await Card.findById(req.params.id);
     if (!card) return res.status(404).json({ message: "Card not found" });
 
-    const { error } = await getBoardForUser(card.board, req.user._id);
+    const { error } = await getBoardForUser(card.board, req.user._id,"member");
     if (error) return res.status(error.status).json({ message: error.message });
 
     card.title = req.body.title ?? card.title;
@@ -62,7 +62,7 @@ export const moveCard = async (req, res) => {
     const card = await Card.findById(req.params.id);
     if (!card) return res.status(404).json({ message: "Card not found" });
 
-    const { error } = await getBoardForUser(card.board, req.user._id);
+    const { error } = await getBoardForUser(card.board, req.user._id,"member");
     if (error) return res.status(error.status).json({ message: error.message });
 
     const targetList = await List.findById(listId);
@@ -86,7 +86,7 @@ export const deleteCard = async (req, res) => {
     const card = await Card.findById(req.params.id);
     if (!card) return res.status(404).json({ message: "Card not found" });
 
-    const { error } = await getBoardForUser(card.board, req.user._id);
+    const { error } = await getBoardForUser(card.board, req.user._id,"member");
     if (error) return res.status(error.status).json({ message: error.message });
 
     await card.deleteOne();
