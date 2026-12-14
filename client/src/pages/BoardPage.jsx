@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import API from "../api/axios";
-import { useNavigate } from "react-router-dom";
+
 import { getSocket } from "../socket";
 import MembersPanel from "../components/MembersPanel";
 
