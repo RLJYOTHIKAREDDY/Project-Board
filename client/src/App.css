@@ -71,3 +71,20 @@
 .invite-form { display: flex; gap: 6px; }
 .invite-form input { flex: 1; padding: 8px; border: 1px solid #ccc; border-radius: 4px; min-width: 0; }
 .invite-form button { background: #0079bf; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; }
+.card-body { flex: 1; cursor: pointer; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.card-labels { display: flex; gap: 4px; flex-wrap: wrap; }
+.due { color: #666; font-size: 12px; }
+.card-modal label { display: block; margin: 12px 0 4px; font-size: 13px; font-weight: 600; }
+.card-modal input, .card-modal textarea, .card-modal select { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-family: inherit; }
+.label-row { display: flex; gap: 8px; }
+.label-chip { width: 32px; height: 20px; border-radius: 4px; border: 2px solid transparent; opacity: 0.45; cursor: pointer; padding: 0; }
+.label-chip.on { opacity: 1; border-color: #333; }
+.label-chip.small { width: 28px; height: 8px; opacity: 1; border: none; cursor: inherit; }
+.label-chip.red { background: #eb5a46; }
+.label-chip.orange { background: #ff9f1a; }
+.label-chip.yellow { background: #f2d600; }
+.label-chip.green { background: #61bd4f; }
+.label-chip.blue { background: #0079bf; }
+.label-chip.purple { background: #c377e0; }
+.save-btn { margin-top: 16px; width: 100%; padding: 10px; background: #0079bf; color: white; border: none; border-radius: 4px; cursor: pointer; }
+.save-btn:disabled { opacity: 0.6; }

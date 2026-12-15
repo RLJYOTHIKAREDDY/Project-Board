@@ -4,14 +4,16 @@ import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import API from "../api/axios";
 import { getSocket } from "../socket";
 import MembersPanel from "../components/MembersPanel";
+import CardModal from "../components/CardModal"; // NEW
 
 export default function BoardPage() {
   const { id } = useParams();
-  const navigate = useNavigate(); // FIX 1: was missing
+  const navigate = useNavigate();
   const [lists, setLists] = useState([]);
   const [cards, setCards] = useState([]);
   const [role, setRole] = useState("viewer");
   const [showMembers, setShowMembers] = useState(false);
+  const [openCardId, setOpenCardId] = useState(null); // NEW
   const [newList, setNewList] = useState("");
   const [newCards, setNewCards] = useState({});
   const [error, setError] = useState("");
@@ -20,7 +22,7 @@ export default function BoardPage() {
   const canEdit = ["owner", "admin", "member"].includes(role);
   const canManage = ["owner", "admin"].includes(role);
 
-  // FIX 2: load the board data (was missing)
+  // Load board data
   useEffect(() => {
     const load = async () => {
       try {
@@ -49,7 +51,7 @@ export default function BoardPage() {
         setCards(data.cards);
         setRole(data.role);
       } catch (err) {
-        navigate("/dashboard"); // lost access
+        navigate("/dashboard");
       }
     };
 
@@ -175,6 +177,8 @@ export default function BoardPage() {
 
   if (loading) return <p style={{ padding: 24 }}>Loading board...</p>;
 
+  const openCard = cards.find((c) => c._id === openCardId); // NEW
+
   return (
     <div className="board-page">
       <div className="board-top">
@@ -216,7 +220,25 @@ export default function BoardPage() {
                             {...prov.draggableProps}
                             {...prov.dragHandleProps}
                           >
-                            <span>{card.title}</span>
+                            {/* NEW: clickable body with labels and due date */}
+                            <div
+                              className="card-body"
+                              onClick={() => setOpenCardId(card._id)}
+                            >
+                              {card.labels?.length > 0 && (
+                                <div className="card-labels">
+                                  {card.labels.map((l) => (
+                                    <span key={l} className={`label-chip small ${l}`} />
+                                  ))}
+                                </div>
+                              )}
+                              <span>{card.title}</span>
+                              {card.dueDate && (
+                                <small className="due">
+                                  📅 {new Date(card.dueDate).toLocaleDateString()}
+                                </small>
+                              )}
+                            </div>
                             {canEdit && (
                               <button onClick={() => deleteCard(card._id)}>×</button>
                             )}
@@ -263,6 +285,17 @@ export default function BoardPage() {
           boardId={id}
           role={role}
           onClose={() => setShowMembers(false)}
+        />
+      )}
+
+      {/* NEW: card details popup */}
+      {openCard && (
+        <CardModal
+          key={openCard._id}
+          card={openCard}
+          boardId={id}
+          canEdit={canEdit}
+          onClose={() => setOpenCardId(null)}
         />
       )}
     </div>
