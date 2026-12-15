@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import API from "../api/axios";
-import { getSocket } from "../socket";
 import { useAuth } from "../context/AuthContext";
+import { getSocket } from "../socket";
 
 export default function Dashboard() {
   const { user, logout } = useAuth();
@@ -11,23 +11,41 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  
+  // Effect 1: load boards once
   useEffect(() => {
-  const socket = getSocket();
-  if (!socket) return;
-  const refresh = async () => {
-    try {
-      const { data } = await API.get("/boards");
-      setBoards(data);
-    } catch {}
-  };
-  socket.on("boards:changed", refresh);
-  socket.on("member:removed", refresh);
-  return () => {
-    socket.off("boards:changed", refresh);
-    socket.off("member:removed", refresh);
-  };
-}, []);
+    const fetchBoards = async () => {
+      try {
+        const { data } = await API.get("/boards");
+        setBoards(data);
+      } catch (err) {
+        setError(err.response?.data?.message || "Failed to load boards");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchBoards();
+  }, []);
+
+  // Effect 2: live refresh when invited or removed
+  useEffect(() => {
+    const socket = getSocket();
+    if (!socket) return;
+    const refresh = async () => {
+      try {
+        const { data } = await API.get("/boards");
+        setBoards(data);
+      } catch {
+        // ignore
+      }
+    };
+    socket.on("boards:changed", refresh);
+    socket.on("member:removed", refresh);
+    return () => {
+      socket.off("boards:changed", refresh);
+      socket.off("member:removed", refresh);
+    };
+  }, []);
+
   const handleCreate = async (e) => {
     e.preventDefault();
     if (!title.trim()) return;
@@ -91,6 +109,6 @@ export default function Dashboard() {
           );
         })}
       </div>
-     </div>
+    </div>
   );
 }
