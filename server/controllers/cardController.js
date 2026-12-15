@@ -40,11 +40,34 @@ export const updateCard = async (req, res) => {
     const card = await Card.findById(req.params.id);
     if (!card) return res.status(404).json({ message: "Card not found" });
 
-    const { error } = await getBoardForUser(card.board, req.user._id,"member");
+    const { board, error } = await getBoardForUser(card.board, req.user._id, "member");
     if (error) return res.status(error.status).json({ message: error.message });
 
-    card.title = req.body.title ?? card.title;
-    card.description = req.body.description ?? card.description;
+    const { title, description, dueDate, labels, assignee } = req.body;
+
+    if (title !== undefined) {
+      if (!title.trim()) return res.status(400).json({ message: "Title cannot be empty" });
+      card.title = title;
+    }
+    if (description !== undefined) card.description = description;
+    if (dueDate !== undefined) card.dueDate = dueDate || null;
+    if (labels !== undefined) {
+      const valid = ["red", "orange", "yellow", "green", "blue", "purple"];
+      if (!Array.isArray(labels) || labels.some((l) => !valid.includes(l))) {
+        return res.status(400).json({ message: "Invalid labels" });
+      }
+      card.labels = labels;
+    }
+    if (assignee !== undefined) {
+      if (assignee) {
+        const isMember = board.members.some((m) => m.user.toString() === assignee);
+        if (!isMember) {
+          return res.status(400).json({ message: "Assignee must be a board member" });
+        }
+      }
+      card.assignee = assignee || null;
+    }
+
     await card.save();
     emitToBoard(card.board, "card:updated", card);
     res.json(card);
@@ -53,6 +76,7 @@ export const updateCard = async (req, res) => {
     res.status(500).json({ message: "Server error" });
   }
 };
+
 
 // Move a card to another list and/or position (used by drag and drop)
 export const moveCard = async (req, res) => {
