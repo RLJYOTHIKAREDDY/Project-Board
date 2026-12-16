@@ -1,9 +1,10 @@
 import Card from "../models/Card.js";
 import List from "../models/List.js";
-import { emitToBoard, emitToUser, kickFromBoard } from "../socket.js";
+import Comment from "../models/Comment.js";
 import { getBoardForUser } from "../middleware/boardAccess.js";
+import { emitToBoard } from "../socket.js";
 
-// Create a card
+// Create a card (member or higher)
 export const createCard = async (req, res) => {
   try {
     const { title, listId } = req.body;
@@ -14,7 +15,7 @@ export const createCard = async (req, res) => {
     const list = await List.findById(listId);
     if (!list) return res.status(404).json({ message: "List not found" });
 
-    const { error } = await getBoardForUser(list.board, req.user._id,"member");
+    const { error } = await getBoardForUser(list.board, req.user._id, "member");
     if (error) return res.status(error.status).json({ message: error.message });
 
     const last = await Card.findOne({ list: listId }).sort("-position");
@@ -26,6 +27,7 @@ export const createCard = async (req, res) => {
       board: list.board,
       position,
     });
+
     emitToBoard(list.board, "card:created", card);
     res.status(201).json(card);
   } catch (err) {
@@ -34,7 +36,7 @@ export const createCard = async (req, res) => {
   }
 };
 
-// Edit a card (title / description)
+// Edit a card: title, description, due date, labels, assignee
 export const updateCard = async (req, res) => {
   try {
     const card = await Card.findById(req.params.id);
@@ -46,7 +48,9 @@ export const updateCard = async (req, res) => {
     const { title, description, dueDate, labels, assignee } = req.body;
 
     if (title !== undefined) {
-      if (!title.trim()) return res.status(400).json({ message: "Title cannot be empty" });
+      if (!title.trim()) {
+        return res.status(400).json({ message: "Title cannot be empty" });
+      }
       card.title = title;
     }
     if (description !== undefined) card.description = description;
@@ -77,8 +81,7 @@ export const updateCard = async (req, res) => {
   }
 };
 
-
-// Move a card to another list and/or position (used by drag and drop)
+// Move a card to another list and/or position (drag and drop)
 export const moveCard = async (req, res) => {
   try {
     const { listId, position } = req.body;
@@ -89,7 +92,7 @@ export const moveCard = async (req, res) => {
     const card = await Card.findById(req.params.id);
     if (!card) return res.status(404).json({ message: "Card not found" });
 
-    const { error } = await getBoardForUser(card.board, req.user._id,"member");
+    const { error } = await getBoardForUser(card.board, req.user._id, "member");
     if (error) return res.status(error.status).json({ message: error.message });
 
     const targetList = await List.findById(listId);
@@ -100,6 +103,7 @@ export const moveCard = async (req, res) => {
     card.list = listId;
     card.position = position;
     await card.save();
+
     emitToBoard(card.board, "card:moved", card);
     res.json(card);
   } catch (err) {
@@ -108,16 +112,18 @@ export const moveCard = async (req, res) => {
   }
 };
 
-// Delete a card
+// Delete a card and its comments
 export const deleteCard = async (req, res) => {
   try {
     const card = await Card.findById(req.params.id);
     if (!card) return res.status(404).json({ message: "Card not found" });
 
-    const { error } = await getBoardForUser(card.board, req.user._id,"member");
+    const { error } = await getBoardForUser(card.board, req.user._id, "member");
     if (error) return res.status(error.status).json({ message: error.message });
 
+    await Comment.deleteMany({ card: card._id });
     await card.deleteOne();
+
     emitToBoard(card.board, "card:deleted", { _id: card._id });
     res.json({ message: "Card deleted" });
   } catch (err) {

@@ -4,7 +4,7 @@ import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import API from "../api/axios";
 import { getSocket } from "../socket";
 import MembersPanel from "../components/MembersPanel";
-import CardModal from "../components/CardModal"; // NEW
+import CardModal from "../components/CardModal";
 
 export default function BoardPage() {
   const { id } = useParams();
@@ -13,7 +13,7 @@ export default function BoardPage() {
   const [cards, setCards] = useState([]);
   const [role, setRole] = useState("viewer");
   const [showMembers, setShowMembers] = useState(false);
-  const [openCardId, setOpenCardId] = useState(null); // NEW
+  const [openCardId, setOpenCardId] = useState(null);
   const [newList, setNewList] = useState("");
   const [newCards, setNewCards] = useState({});
   const [error, setError] = useState("");
@@ -177,7 +177,7 @@ export default function BoardPage() {
 
   if (loading) return <p style={{ padding: 24 }}>Loading board...</p>;
 
-  const openCard = cards.find((c) => c._id === openCardId); // NEW
+  const openCard = cards.find((c) => c._id === openCardId);
 
   return (
     <div className="board-page">
@@ -220,7 +220,6 @@ export default function BoardPage() {
                             {...prov.draggableProps}
                             {...prov.dragHandleProps}
                           >
-                            {/* NEW: clickable body with labels and due date */}
                             <div
                               className="card-body"
                               onClick={() => setOpenCardId(card._id)}
@@ -288,12 +287,12 @@ export default function BoardPage() {
         />
       )}
 
-      {/* NEW: card details popup */}
       {openCard && (
         <CardModal
           key={openCard._id}
           card={openCard}
           boardId={id}
+          role={role}
           canEdit={canEdit}
           onClose={() => setOpenCardId(null)}
         />
