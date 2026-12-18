@@ -5,7 +5,7 @@ import API from "../api/axios";
 import { getSocket } from "../socket";
 import MembersPanel from "../components/MembersPanel";
 import CardModal from "../components/CardModal";
-import ActivityPanel from "../components/ActivityPanel"; // NEW
+import ActivityPanel from "../components/ActivityPanel";
 
 export default function BoardPage() {
   const { id } = useParams();
@@ -14,12 +14,18 @@ export default function BoardPage() {
   const [cards, setCards] = useState([]);
   const [role, setRole] = useState("viewer");
   const [showMembers, setShowMembers] = useState(false);
-  const [showActivity, setShowActivity] = useState(false); // NEW
+  const [showActivity, setShowActivity] = useState(false);
   const [openCardId, setOpenCardId] = useState(null);
   const [newList, setNewList] = useState("");
   const [newCards, setNewCards] = useState({});
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+
+  // 7.4: search and filter state
+  const [search, setSearch] = useState("");
+  const [labelFilter, setLabelFilter] = useState("");
+  const [assigneeFilter, setAssigneeFilter] = useState("");
+  const [members, setMembers] = useState([]);
 
   const canEdit = ["owner", "admin", "member"].includes(role);
   const canManage = ["owner", "admin"].includes(role);
@@ -41,6 +47,19 @@ export default function BoardPage() {
     load();
   }, [id]);
 
+  // 7.4: load members for the assignee filter
+  useEffect(() => {
+    const loadMembers = async () => {
+      try {
+        const { data } = await API.get(`/boards/${id}/members`);
+        setMembers(data);
+      } catch {
+        // filter just stays empty
+      }
+    };
+    loadMembers();
+  }, [id]);
+
   // Real-time listeners
   useEffect(() => {
     const socket = getSocket();
@@ -52,6 +71,8 @@ export default function BoardPage() {
         setLists(data.lists);
         setCards(data.cards);
         setRole(data.role);
+        const m = await API.get(`/boards/${id}/members`);
+        setMembers(m.data);
       } catch (err) {
         navigate("/dashboard");
       }
@@ -99,7 +120,35 @@ export default function BoardPage() {
     };
   }, [id, navigate]);
 
+  // 7.4: does a card pass the current search and filters?
+  const matches = (c) => {
+    const q = search.trim().toLowerCase();
+    if (
+      q &&
+      !c.title.toLowerCase().includes(q) &&
+      !(c.description || "").toLowerCase().includes(q)
+    )
+      return false;
+    if (labelFilter && !(c.labels || []).includes(labelFilter)) return false;
+    if (assigneeFilter === "none" && c.assignee) return false;
+    if (
+      assigneeFilter &&
+      assigneeFilter !== "none" &&
+      c.assignee !== assigneeFilter
+    )
+      return false;
+    return true;
+  };
+
+  const filtering = search.trim() || labelFilter || assigneeFilter;
+
   const cardsOf = (listId) =>
+    cards
+      .filter((c) => c.list === listId && matches(c))
+      .sort((a, b) => a.position - b.position);
+
+  // Unfiltered version, used to calculate drag positions
+  const allCardsOf = (listId) =>
     cards.filter((c) => c.list === listId).sort((a, b) => a.position - b.position);
 
   const addList = async (e) => {
@@ -137,6 +186,13 @@ export default function BoardPage() {
 
   const onDragEnd = async (result) => {
     if (!canEdit) return;
+
+    // 7.4: positions would be wrong while cards are hidden
+    if (filtering) {
+      setError("Clear the search and filters before moving cards");
+      return;
+    }
+
     const { destination, source, draggableId } = result;
     if (!destination) return;
     if (
@@ -145,7 +201,7 @@ export default function BoardPage() {
     )
       return;
 
-    const target = cardsOf(destination.droppableId).filter(
+    const target = allCardsOf(destination.droppableId).filter(
       (c) => c._id !== draggableId
     );
     const before = target[destination.index - 1];
@@ -187,7 +243,6 @@ export default function BoardPage() {
         <Link to="/dashboard" className="back-link">← Back to boards</Link>
         <div>
           <span className="role-badge">{role}</span>
-          {/* NEW: Activity button */}
           <button className="members-btn" onClick={() => setShowActivity((s) => !s)}>
             Activity
           </button>{" "}
@@ -198,6 +253,42 @@ export default function BoardPage() {
       </div>
 
       {error && <p className="error board-error">{error}</p>}
+
+      {/* 7.4: search and filter bar */}
+      <div className="filter-bar">
+        <input
+          placeholder="Search cards..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <select value={labelFilter} onChange={(e) => setLabelFilter(e.target.value)}>
+          <option value="">All labels</option>
+          {["red", "orange", "yellow", "green", "blue", "purple"].map((c) => (
+            <option key={c} value={c}>{c}</option>
+          ))}
+        </select>
+        <select
+          value={assigneeFilter}
+          onChange={(e) => setAssigneeFilter(e.target.value)}
+        >
+          <option value="">Anyone</option>
+          <option value="none">Unassigned</option>
+          {members.map((m) => (
+            <option key={m.user._id} value={m.user._id}>{m.user.name}</option>
+          ))}
+        </select>
+        {filtering && (
+          <button
+            onClick={() => {
+              setSearch("");
+              setLabelFilter("");
+              setAssigneeFilter("");
+            }}
+          >
+            Clear
+          </button>
+        )}
+      </div>
 
       <DragDropContext onDragEnd={onDragEnd}>
         <div className="lists-row">
@@ -285,7 +376,6 @@ export default function BoardPage() {
         </div>
       </DragDropContext>
 
-      {/* NEW: activity side panel */}
       {showActivity && (
         <ActivityPanel boardId={id} onClose={() => setShowActivity(false)} />
       )}
