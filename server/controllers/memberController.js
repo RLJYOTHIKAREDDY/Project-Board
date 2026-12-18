@@ -1,7 +1,8 @@
 import Board from "../models/Board.js";
 import User from "../models/User.js";
-import { emitToBoard, emitToUser, kickFromBoard } from "../socket.js";
 import { getBoardForUser } from "../middleware/boardAccess.js";
+import { emitToBoard, emitToUser, kickFromBoard } from "../socket.js";
+import { logActivity } from "../utils/activity.js";
 
 const ASSIGNABLE = ["admin", "member", "viewer"];
 
@@ -57,8 +58,10 @@ export const addMember = async (req, res) => {
 
     board.members.push({ user: invitee._id, role });
     await board.save();
+
     emitToBoard(board._id, "members:changed", { boardId: board._id });
     emitToUser(invitee._id, "boards:changed", {});
+    await logActivity(board._id, req.user._id, `added ${invitee.name} as ${role}`);
 
     res.status(201).json(await populatedMembers(board._id));
   } catch (err) {
@@ -90,8 +93,17 @@ export const updateMemberRole = async (req, res) => {
       return res.status(400).json({ message: "Cannot change the owner's role" });
     }
 
+    const target = await User.findById(req.params.userId).select("name");
     member.role = role;
     await board.save();
+
+    emitToBoard(board._id, "members:changed", { boardId: board._id });
+    emitToUser(req.params.userId, "boards:changed", {});
+    await logActivity(
+      board._id,
+      req.user._id,
+      `changed ${target?.name || "a member"}'s role to ${role}`
+    );
 
     res.json(await populatedMembers(board._id));
   } catch (err) {
@@ -127,13 +139,22 @@ export const removeMember = async (req, res) => {
       }
     }
 
+    const targetUser = await User.findById(req.params.userId).select("name");
+
     board.members = board.members.filter(
       (m) => m.user.toString() !== req.params.userId
     );
     await board.save();
+
     emitToBoard(board._id, "members:changed", { boardId: board._id });
     emitToUser(req.params.userId, "member:removed", { boardId: board._id });
     kickFromBoard(req.params.userId, board._id.toString());
+
+    await logActivity(
+      board._id,
+      req.user._id,
+      isSelf ? "left the board" : `removed ${targetUser?.name || "a member"}`
+    );
 
     res.json(await populatedMembers(board._id));
   } catch (err) {

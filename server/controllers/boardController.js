@@ -1,5 +1,5 @@
 import Board from "../models/Board.js";
-
+import Activity from "../models/Activity.js";
 // Create a board
 export const createBoard = async (req, res) => {
   try {
@@ -92,7 +92,7 @@ export const deleteBoard = async (req, res) => {
     if (board.owner.toString() !== req.user._id.toString()) {
       return res.status(403).json({ message: "Only the owner can delete" });
     }
-
+    await Activity.deleteMany({ board: board._id });
     await board.deleteOne();
     emitToBoard(board._id, "board:deleted", { boardId: board._id });
     res.json({ message: "Board deleted" });

@@ -3,6 +3,7 @@ import Card from "../models/Card.js";
 import Comment from "../models/Comment.js";
 import { getBoardForUser } from "../middleware/boardAccess.js";
 import { emitToBoard } from "../socket.js";
+import { logActivity } from "../utils/activity.js";
 
 // Get all lists and cards of a board, plus the user's role
 export const getBoardContent = async (req, res) => {
@@ -37,6 +38,7 @@ export const createList = async (req, res) => {
     const list = await List.create({ title, board: boardId, position });
 
     emitToBoard(boardId, "list:created", list);
+    await logActivity(boardId, req.user._id, `created list "${list.title}"`);
     res.status(201).json(list);
   } catch (err) {
     console.error(err);
@@ -53,10 +55,18 @@ export const updateList = async (req, res) => {
     const { error } = await getBoardForUser(list.board, req.user._id, "admin");
     if (error) return res.status(error.status).json({ message: error.message });
 
+    const oldTitle = list.title;
     list.title = req.body.title ?? list.title;
     await list.save();
 
     emitToBoard(list.board, "list:updated", list);
+    if (list.title !== oldTitle) {
+      await logActivity(
+        list.board,
+        req.user._id,
+        `renamed list "${oldTitle}" to "${list.title}"`
+      );
+    }
     res.json(list);
   } catch (err) {
     console.error(err);
@@ -79,6 +89,7 @@ export const deleteList = async (req, res) => {
     await list.deleteOne();
 
     emitToBoard(list.board, "list:deleted", { _id: list._id });
+    await logActivity(list.board, req.user._id, `deleted list "${list.title}"`);
     res.json({ message: "List deleted" });
   } catch (err) {
     console.error(err);

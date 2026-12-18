@@ -2,6 +2,7 @@ import Comment from "../models/Comment.js";
 import Card from "../models/Card.js";
 import { getBoardForUser } from "../middleware/boardAccess.js";
 import { emitToBoard } from "../socket.js";
+import { logActivity } from "../utils/activity.js";
 
 // List comments of a card (any member)
 export const getComments = async (req, res) => {
@@ -47,6 +48,7 @@ export const addComment = async (req, res) => {
     await comment.populate("user", "name");
 
     emitToBoard(card.board, "comment:created", comment);
+    await logActivity(card.board, req.user._id, `commented on card "${card.title}"`);
     res.status(201).json(comment);
   } catch (err) {
     console.error(err);

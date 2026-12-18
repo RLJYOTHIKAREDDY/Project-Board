@@ -5,6 +5,7 @@ import API from "../api/axios";
 import { getSocket } from "../socket";
 import MembersPanel from "../components/MembersPanel";
 import CardModal from "../components/CardModal";
+import ActivityPanel from "../components/ActivityPanel"; // NEW
 
 export default function BoardPage() {
   const { id } = useParams();
@@ -13,6 +14,7 @@ export default function BoardPage() {
   const [cards, setCards] = useState([]);
   const [role, setRole] = useState("viewer");
   const [showMembers, setShowMembers] = useState(false);
+  const [showActivity, setShowActivity] = useState(false); // NEW
   const [openCardId, setOpenCardId] = useState(null);
   const [newList, setNewList] = useState("");
   const [newCards, setNewCards] = useState({});
@@ -185,6 +187,10 @@ export default function BoardPage() {
         <Link to="/dashboard" className="back-link">← Back to boards</Link>
         <div>
           <span className="role-badge">{role}</span>
+          {/* NEW: Activity button */}
+          <button className="members-btn" onClick={() => setShowActivity((s) => !s)}>
+            Activity
+          </button>{" "}
           <button className="members-btn" onClick={() => setShowMembers(true)}>
             Members
           </button>
@@ -278,6 +284,11 @@ export default function BoardPage() {
           )}
         </div>
       </DragDropContext>
+
+      {/* NEW: activity side panel */}
+      {showActivity && (
+        <ActivityPanel boardId={id} onClose={() => setShowActivity(false)} />
+      )}
 
       {showMembers && (
         <MembersPanel

@@ -100,3 +100,11 @@
 .comment-head small { color: #777; flex: 1; }
 .comment-del { background: none; border: none; color: #c0392b; cursor: pointer; font-size: 12px; }
 .comment-empty { color: #888; background: none !important; padding: 0 !important; }
+
+.activity-panel { position: fixed; top: 0; right: 0; bottom: 0; width: 340px; max-width: 92vw; background: white; color: #222; padding: 16px; box-shadow: -4px 0 16px rgba(0,0,0,0.25); overflow-y: auto; z-index: 9; text-align: left; }
+.activity-panel .modal-head button { background: none; border: none; font-size: 22px; cursor: pointer; }
+.activity-list { list-style: none; padding: 0; margin: 12px 0 0; }
+.activity-list li { padding: 10px 0; border-bottom: 1px solid #eee; }
+.activity-list p { margin: 0 0 4px; word-break: break-word; }
+.activity-list small { color: #777; }
+.activity-empty { color: #888; }

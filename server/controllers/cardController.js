@@ -3,6 +3,7 @@ import List from "../models/List.js";
 import Comment from "../models/Comment.js";
 import { getBoardForUser } from "../middleware/boardAccess.js";
 import { emitToBoard } from "../socket.js";
+import { logActivity } from "../utils/activity.js";
 
 // Create a card (member or higher)
 export const createCard = async (req, res) => {
@@ -29,6 +30,7 @@ export const createCard = async (req, res) => {
     });
 
     emitToBoard(list.board, "card:created", card);
+    await logActivity(list.board, req.user._id, `added card "${card.title}" to ${list.title}`);
     res.status(201).json(card);
   } catch (err) {
     console.error(err);
@@ -46,6 +48,13 @@ export const updateCard = async (req, res) => {
     if (error) return res.status(error.status).json({ message: error.message });
 
     const { title, description, dueDate, labels, assignee } = req.body;
+
+    // remember old values so we can log what changed
+    const oldTitle = card.title;
+    const oldDesc = card.description || "";
+    const oldDue = card.dueDate ? card.dueDate.toISOString().slice(0, 10) : "";
+    const oldLabels = (card.labels || []).join(",");
+    const oldAssignee = card.assignee ? card.assignee.toString() : "";
 
     if (title !== undefined) {
       if (!title.trim()) {
@@ -72,8 +81,25 @@ export const updateCard = async (req, res) => {
       card.assignee = assignee || null;
     }
 
+    const changed = [];
+    if (card.title !== oldTitle) changed.push("title");
+    if ((card.description || "") !== oldDesc) changed.push("description");
+    const newDue = card.dueDate ? card.dueDate.toISOString().slice(0, 10) : "";
+    if (newDue !== oldDue) changed.push("due date");
+    if ((card.labels || []).join(",") !== oldLabels) changed.push("labels");
+    const newAssignee = card.assignee ? card.assignee.toString() : "";
+    if (newAssignee !== oldAssignee) changed.push("assignee");
+
     await card.save();
     emitToBoard(card.board, "card:updated", card);
+
+    if (changed.length > 0) {
+      await logActivity(
+        card.board,
+        req.user._id,
+        `updated ${changed.join(", ")} of card "${card.title}"`
+      );
+    }
     res.json(card);
   } catch (err) {
     console.error(err);
@@ -100,11 +126,23 @@ export const moveCard = async (req, res) => {
       return res.status(400).json({ message: "Invalid target list" });
     }
 
+    const fromList = await List.findById(card.list);
+    const changedList = card.list.toString() !== listId;
+
     card.list = listId;
     card.position = position;
     await card.save();
 
     emitToBoard(card.board, "card:moved", card);
+
+    // only log moves between lists, not reordering inside one list
+    if (changedList) {
+      await logActivity(
+        card.board,
+        req.user._id,
+        `moved card "${card.title}" from ${fromList?.title || "a list"} to ${targetList.title}`
+      );
+    }
     res.json(card);
   } catch (err) {
     console.error(err);
@@ -125,6 +163,7 @@ export const deleteCard = async (req, res) => {
     await card.deleteOne();
 
     emitToBoard(card.board, "card:deleted", { _id: card._id });
+    await logActivity(card.board, req.user._id, `deleted card "${card.title}"`);
     res.json({ message: "Card deleted" });
   } catch (err) {
     console.error(err);
