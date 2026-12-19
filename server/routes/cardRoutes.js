@@ -11,9 +11,12 @@ import {
   deleteComment,
 } from "../controllers/commentController.js";
 import { protect } from "../middleware/auth.js";
+import { checkId } from "../middleware/validateId.js";
 
 const router = express.Router();
 router.use(protect);
+router.param("id", checkId);
+router.param("commentId", checkId);
 
 router.post("/", createCard);
 router.put("/:id/move", moveCard);

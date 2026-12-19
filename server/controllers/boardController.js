@@ -1,16 +1,24 @@
 import Board from "../models/Board.js";
+import List from "../models/List.js";
+import Card from "../models/Card.js";
+import Comment from "../models/Comment.js";
 import Activity from "../models/Activity.js";
+import { emitToBoard } from "../socket.js";
+
 // Create a board
 export const createBoard = async (req, res) => {
   try {
-    const { title, description } = req.body;
+    const title = typeof req.body.title === "string" ? req.body.title.trim() : "";
     if (!title) {
       return res.status(400).json({ message: "Title is required" });
+    }
+    if (title.length > 60) {
+      return res.status(400).json({ message: "Title is too long (max 60)" });
     }
 
     const board = await Board.create({
       title,
-      description,
+      description: req.body.description,
       owner: req.user._id,
       members: [{ user: req.user._id, role: "owner" }],
     });
@@ -60,7 +68,7 @@ export const getBoardById = async (req, res) => {
   }
 };
 
-// Update a board (owner only for now)
+// Update a board (owner only)
 export const updateBoard = async (req, res) => {
   try {
     const board = await Board.findById(req.params.id);
@@ -71,7 +79,13 @@ export const updateBoard = async (req, res) => {
       return res.status(403).json({ message: "Only the owner can edit" });
     }
 
-    board.title = req.body.title ?? board.title;
+    if (req.body.title !== undefined) {
+      const title = String(req.body.title).trim();
+      if (!title || title.length > 60) {
+        return res.status(400).json({ message: "Title must be 1 to 60 characters" });
+      }
+      board.title = title;
+    }
     board.description = req.body.description ?? board.description;
     await board.save();
 
@@ -82,7 +96,7 @@ export const updateBoard = async (req, res) => {
   }
 };
 
-// Delete a board (owner only)
+// Delete a board and everything inside it (owner only)
 export const deleteBoard = async (req, res) => {
   try {
     const board = await Board.findById(req.params.id);
@@ -92,9 +106,15 @@ export const deleteBoard = async (req, res) => {
     if (board.owner.toString() !== req.user._id.toString()) {
       return res.status(403).json({ message: "Only the owner can delete" });
     }
+
+    emitToBoard(board._id, "board:deleted", { boardId: board._id });
+
+    await Comment.deleteMany({ board: board._id });
+    await Card.deleteMany({ board: board._id });
+    await List.deleteMany({ board: board._id });
     await Activity.deleteMany({ board: board._id });
     await board.deleteOne();
-    emitToBoard(board._id, "board:deleted", { boardId: board._id });
+
     res.json({ message: "Board deleted" });
   } catch (error) {
     console.error(error);

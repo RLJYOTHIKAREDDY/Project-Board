@@ -1,13 +1,39 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import API from "../api/axios";
 import { closeSocket } from "../socket";
+
 const AuthContext = createContext();
 
+// Only accept saved data that looks like a real login
+const readSaved = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem("user"));
+    return saved && saved.token && saved._id && typeof saved.name === "string"
+      ? saved
+      : null;
+  } catch {
+    return null;
+  }
+};
+
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(() => {
-    const saved = localStorage.getItem("user");
-    return saved ? JSON.parse(saved) : null;
-  });
+  const [user, setUser] = useState(readSaved);
+  const [checking, setChecking] = useState(() => readSaved() !== null);
+
+  // If saved data is junk, remove it
+  useEffect(() => {
+    if (!readSaved()) localStorage.removeItem("user");
+  }, []);
+
+  // Verify the saved token once on load.
+  // A rejected token is handled by the axios interceptor (auto logout).
+  useEffect(() => {
+    if (!user) return;
+    API.get("/auth/me")
+      .catch(() => {})
+      .finally(() => setChecking(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const saveUser = (data) => {
     localStorage.setItem("user", JSON.stringify(data));
@@ -23,6 +49,7 @@ export const AuthProvider = ({ children }) => {
     const { data } = await API.post("/auth/login", { email, password });
     saveUser(data);
   };
+
   const logout = () => {
     closeSocket();
     localStorage.removeItem("user");
@@ -30,7 +57,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, register, login, logout }}>
+    <AuthContext.Provider value={{ user, checking, register, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

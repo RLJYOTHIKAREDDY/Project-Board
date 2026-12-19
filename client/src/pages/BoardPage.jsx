@@ -20,6 +20,7 @@ export default function BoardPage() {
   const [newCards, setNewCards] = useState({});
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   // 7.4: search and filter state
   const [search, setSearch] = useState("");
@@ -39,7 +40,7 @@ export default function BoardPage() {
         setCards(data.cards);
         setRole(data.role);
       } catch (err) {
-        setError(err.response?.data?.message || "Failed to load board");
+        setLoadError(err.response?.data?.message || "Failed to load board");
       } finally {
         setLoading(false);
       }
@@ -233,8 +234,14 @@ export default function BoardPage() {
     }
   };
 
-  if (loading) return <p style={{ padding: 24 }}>Loading board...</p>;
-
+  if (loadError) {
+  return (
+    <div className="board-page">
+      <Link to="/dashboard" className="back-link">← Back to boards</Link>
+      <p className="error board-error">{loadError}</p>
+    </div>
+  );
+}
   const openCard = cards.find((c) => c._id === openCardId);
 
   return (

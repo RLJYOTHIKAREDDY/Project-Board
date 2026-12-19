@@ -14,10 +14,13 @@ import {
 } from "../controllers/memberController.js";
 import { getActivity } from "../controllers/activityController.js";
 import { protect } from "../middleware/auth.js";
+import { checkId } from "../middleware/validateId.js";
 
 const router = express.Router();
 
 router.use(protect);
+router.param("id", checkId);
+router.param("userId", checkId);
 
 router.route("/").get(getBoards).post(createBoard);
 
